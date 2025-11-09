@@ -2,3 +2,13 @@
 **/src/benchmarks/build/*
 nanovdb/nanovdb/build/*
 .DS_Store
+
+# fVDB external repositories - ignore since we don't own them
+fvdb-core/
+fvdb-examples/
+fvdb-reality-capture/
+fvdbwrapper/
+nanovdb-editor/
+
+# Setup logs
+wsl_setup.log
