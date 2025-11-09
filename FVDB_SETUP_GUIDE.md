@@ -212,6 +212,63 @@ less build/cp311-cp311-linux_x86_64-Release/build.log
 3. **Use CPM cache**: Saves rebuild time
 4. **Build for specific GPU only**: `./build.sh --cuda-arch-list=8.9` (for RTX 5080)
 
+## Required Code Changes for GCC 13 Compatibility
+
+### fvdb-core/CMakeLists.txt
+Add these lines after the project declaration to fix GCC 13 compilation errors:
+
+```cmake
+project(${SKBUILD_PROJECT_NAME} VERSION ${SKBUILD_PROJECT_VERSION} LANGUAGES CXX)
+
+# Disable GCC 13 warnings that cause false positives with PyTorch
+if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    add_compile_options(-Wno-array-bounds -Wno-error=array-bounds -Wno-stringop-overflow -Wno-error=stringop-overflow)
+endif()
+
+find_package(Python3 COMPONENTS Development Interpreter)
+```
+
+**Why this is needed**: GCC 13 treats array-bounds and stringop-overflow warnings as errors, but PyTorch integration triggers false positives. These flags disable the warnings to allow compilation.
+
+## External Repository Changes Summary
+
+The following external repositories were cloned and modified during setup:
+
+### fvdb-core (https://github.com/openvdb/fvdb-core)
+- **Main change**: Modified `CMakeLists.txt` for GCC 13 compatibility (see above)
+- **Build artifacts**: Generated in `build/` directory
+- **Status**: Successfully built fvdb-core 0.3.1
+
+### fvdb-examples (https://github.com/openvdb/fvdb-examples)
+- **Changes**: Line ending conversions only (CRLF → LF)
+- **Status**: Contains example code for depth reconstruction, panoptic segmentation, point transformers
+
+### fvdb-reality-capture (https://github.com/openvdb/fvdb-reality-capture)
+- **Changes**: Line ending conversions only (CRLF → LF)
+- **Status**: Contains Gaussian splatting and reality capture examples
+
+### fvdbwrapper (Custom wrapper)
+- **Purpose**: C++ wrapper for fVDB (not used in Linux build)
+- **Status**: Ignored for Linux/WSL setup
+
+### nanovdb-editor (https://github.com/openvdb/nanovdb-editor)
+- **Changes**: Line ending conversions only (CRLF → LF)
+- **Status**: Available for viewing/editing NanoVDB grids
+
+## Git Repository Management
+
+These external repositories are now ignored in `.gitignore` to prevent accidental commits:
+```
+# fVDB external repositories - ignore since we don't own them
+fvdb-core/
+fvdb-examples/
+fvdb-reality-capture/
+fvdbwrapper/
+nanovdb-editor/
+```
+
+**Note**: All external repositories contain mostly line ending changes (Windows CRLF → Unix LF) due to cross-platform development. The only substantial code change required was the GCC 13 compatibility fix in `fvdb-core/CMakeLists.txt`.
+
 ---
 
 **Estimated total time**: 30-45 minutes (including downloads)
